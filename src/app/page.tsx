@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
 import { GroupBoxes } from "@/components/group-boxes";
@@ -23,6 +24,8 @@ import { BadgeCheck, Bot, Boxes, Cog, Coins, FileCheck2, Truck, Undo2 } from "lu
 import { catalogHref } from "@/lib/catalog-filters";
 import { homeVendorOrder, vendorRows } from "@/domain/vendors";
 import { siteUrl } from "@/lib/site-url";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
  * A signed-in team sees its last order first, with "Order again" (one tap), and a

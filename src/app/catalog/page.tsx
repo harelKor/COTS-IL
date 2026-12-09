@@ -22,17 +22,19 @@ async function catalogTitle(filters: ReturnType<typeof parseFilters>) {
 }
 
 /**
- * Titled by category or search. Only /catalog and /catalog?category=… are pages for search
- * engines: a search, spec filter, supplier, sort or view is a variation of one of them.
+ * Titled by category or search. Only /catalog, /catalog?group=… and /catalog?category=… are pages
+ * for search engines (the sitemap lists them): a search, spec filter, supplier, sort or view is a
+ * variation of one of them, and a group with a category in it is that category's page.
  */
 export async function generateMetadata({ searchParams }: PageProps<"/catalog">): Promise<Metadata> {
   const filters = parseFilters(await searchParams);
-  const variation = !!(filters.q || filters.group || hasFilters(filters) || filters.sort !== "relevance" || filters.view !== "grid" || filters.page > 1);
+  const groupPage = !!filters.group && !filters.category;
+  const variation = !!(filters.q || (filters.group && filters.category) || hasFilters(filters) || filters.sort !== "relevance" || filters.view !== "grid" || filters.page > 1);
   const [title, { suppliers }] = await Promise.all([catalogTitle(filters), getFacets()]);
   return {
     title,
     description: `${title}: חלקים לקבוצות FRC ו-FTC מ-${vendorNameList(suppliers.map((s) => s.name))}, במחירים בשקלים, עם הצעת מחיר מהספק הישראלי.`,
-    alternates: { canonical: catalogHref({ category: filters.category }) },
+    alternates: { canonical: catalogHref({ category: filters.category, group: groupPage ? filters.group : "" }) },
     ...(variation ? { robots: { index: false, follow: true } } : {}),
   };
 }

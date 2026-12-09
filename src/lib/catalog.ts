@@ -368,8 +368,8 @@ export async function getCardVariants(familyId: string): Promise<CardVariant[]> 
   return (await variantsOf([familyId], rate)).map((r) => r.variant);
 }
 
-/** A card's tag and struck "from" price: only when every offer on it has the supplier's discount. */
-function cardDiscount(
+/** A card's (or a search row's) tag and struck "from" price: only when every offer on it has the supplier's discount. */
+export function cardDiscount(
   s: { allDiscounted: boolean; fullMin: string | null; discountSupplier: string | null } | undefined,
   minIls: number | null,
   rate: PriceContext,
@@ -897,6 +897,25 @@ async function facetsShared() {
   };
 }
 
+/**
+ * Every visible family's page for the sitemap, with when it last changed: the latest of its
+ * products' own updated_at at the supplier, else when the sync last saw it.
+ */
+export async function getSitemapFamilies(): Promise<{ slug: string; lastModified: Date }[]> {
+  "use cache";
+  catalogCache();
+  const rows = await db
+    .select({
+      slug: families.slug,
+      changed: sql<string | null>`(SELECT max(${products.sourceUpdatedAt}) FROM ${variants} JOIN ${products} ON ${products.id} = ${variants.productId} WHERE ${memberVariant})`,
+      seen: families.lastSeenAt,
+    })
+    .from(families)
+    .where(visible)
+    .orderBy(asc(families.slug));
+  return rows.map((r) => ({ slug: r.slug, lastModified: r.changed ? new Date(r.changed) : r.seen }));
+}
+
 /** A family with every listed variant, from every supplier that sells it. */
 export async function getFamily(slug: string) {
   "use cache";
@@ -979,16 +998,31 @@ function likeAnywhere(text: string) {
 }
 
 /**
+ * Whose parts a product page suggests (Dec 9, 2026): opened from a vendor's store (`?vendor=`),
+ * that vendor's only, at its prices; otherwise parts of the product's own program, so a goBILDA
+ * (FTC) part no longer suggests a CTRE (FRC) licence. A family with no program is never left out.
+ */
+export type SuggestionScope = { supplier?: string; programs?: readonly ("FRC" | "FTC")[] };
+
+function inScope(scope: SuggestionScope): SQL | undefined {
+  if (scope.supplier) return sql`${scope.supplier} = ANY(${families.supplierCodes})`;
+  if (!scope.programs?.length) return undefined;
+  const list = sql.join(scope.programs.map((p) => sql`${p}`), sql`, `);
+  return sql`(${families.programs} && ARRAY[${list}]::program[] OR cardinality(${families.programs}) = 0)`;
+}
+
+/**
  * Families that go with a part ("usually ordered with"), by the rules in
  * src/domain/families/companions.ts. In-stock and cheaper ones first.
  */
-export async function getCompanions(familyId: string, rules: CompanionRule[]): Promise<CardFamily[]> {
+export async function getCompanions(familyId: string, rules: CompanionRule[], scope: SuggestionScope = {}): Promise<CardFamily[]> {
   "use cache";
   catalogCache();
   const rows: CardRow[] = [];
   for (const rule of rules) {
     const conditions: (SQL | undefined)[] = [
       visible,
+      inScope(scope),
       eq(categories.slug, rule.category),
       sql`${families.id} <> ${familyId}`,
       ...rule.terms.map((t) => sql`${families.searchText} ILIKE ${likeAnywhere(t)}`),
@@ -1003,24 +1037,24 @@ export async function getCompanions(familyId: string, rules: CompanionRule[]): P
       .limit(4);
     for (const f of found) if (!rows.some((r) => r.id === f.id)) rows.push(f);
   }
-  return toCards(rows.slice(0, 8));
+  return toCards(rows.slice(0, 8), scope.supplier ? [scope.supplier] : undefined);
 }
 
 /**
  * More of the same category for a family's suggestions row when the fitting parts are few or none:
  * in stock first, then the families with the most options, cheapest first. Never the family itself.
  */
-export async function getCategoryPicks(familyId: string, categorySlug: string, limit = 8): Promise<CardFamily[]> {
+export async function getCategoryPicks(familyId: string, categorySlug: string, scope: SuggestionScope = {}, limit = 8): Promise<CardFamily[]> {
   "use cache";
   catalogCache();
   const rows = await db
     .select(cardColumns)
     .from(families)
     .leftJoin(categories, eq(categories.id, families.categoryId))
-    .where(and(visible, eq(categories.slug, categorySlug), sql`${families.id} <> ${familyId}`))
+    .where(and(visible, inScope(scope), eq(categories.slug, categorySlug), sql`${families.id} <> ${familyId}`))
     .orderBy(sql`${families.available} IS TRUE DESC`, sql`${families.variantCount} DESC`, asc(families.minPriceUsd))
     .limit(limit);
-  return toCards(rows);
+  return toCards(rows, scope.supplier ? [scope.supplier] : undefined);
 }
 
 export type FamilyVariant = NonNullable<Awaited<ReturnType<typeof getFamily>>>["variants"][number];
@@ -1117,6 +1151,9 @@ async function quickRows(q: string, supplier = "") {
   const part = sql`coalesce(upper(${variants.supplierSku}), ${variants.id}::text)`;
   const fromFamily = sql`FROM ${variants} JOIN ${products} ON ${products.id} = ${variants.productId} WHERE ${orderable}`;
   const sku = looksLikeSku(q) ? normalizeSku(q) : null;
+  // The supplier's discount, as on the cards (cardDiscount): whether every part has it, and the lowest
+  // price before it. Only read when every part has it, so no part has a fixed ₪ price then.
+  const discounted = sql`(${variants.discount} IS NOT NULL AND ${variants.fixedIls} IS NULL)`;
 
   return db
     .select({
@@ -1137,9 +1174,16 @@ async function quickRows(q: string, supplier = "") {
           (array_agg(json_build_object('id', ${variants.id}, 'sku', ${variants.supplierSku})
             ORDER BY ${variants.available} IS TRUE DESC, ${variants.priceUsd} ASC))[1]
         END ${fromFamily})`,
+      discountInfo: sql<{ allDiscounted: boolean; fullMin: string | null; discountSupplier: string | null } | null>`(
+        SELECT json_build_object(
+          'allDiscounted', coalesce(bool_and(${discounted}), false),
+          'fullMin', min(${variants.supplierPriceUsd} * coalesce(${variants.markup}, 1)),
+          'discountSupplier', min(${suppliers.code}) FILTER (WHERE ${discounted}))
+        FROM ${variants} JOIN ${products} ON ${products.id} = ${variants.productId} JOIN ${suppliers} ON ${suppliers.id} = ${variants.supplierId}
+        WHERE ${orderable})`,
       matchedVariant: sku
-        ? sql<{ id: string; sku: string; priceUsd: string; markup: string | null; fixedIls: string | null; supplierCode: string } | null>`(
-          SELECT json_build_object('id', ${variants.id}, 'sku', ${variants.supplierSku}, 'priceUsd', ${variants.priceUsd}, 'markup', ${variants.markup}, 'fixedIls', ${variants.fixedIls}, 'supplierCode', (SELECT ${suppliers.code} FROM ${suppliers} WHERE ${suppliers.id} = ${variants.supplierId}))
+        ? sql<{ id: string; sku: string; priceUsd: string; supplierPriceUsd: string | null; discount: string | null; markup: string | null; fixedIls: string | null; supplierCode: string } | null>`(
+          SELECT json_build_object('id', ${variants.id}, 'sku', ${variants.supplierSku}, 'priceUsd', ${variants.priceUsd}, 'supplierPriceUsd', ${variants.supplierPriceUsd}, 'discount', ${variants.discount}, 'markup', ${variants.markup}, 'fixedIls', ${variants.fixedIls}, 'supplierCode', (SELECT ${suppliers.code} FROM ${suppliers} WHERE ${suppliers.id} = ${variants.supplierId}))
           ${fromFamily} AND ${skuNorm} = ${sku}
           ORDER BY ${variants.available} IS TRUE DESC, ${variants.priceUsd} ASC LIMIT 1)`
         : sql<null>`NULL`,

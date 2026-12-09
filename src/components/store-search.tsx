@@ -10,6 +10,8 @@ import { countOf, OPTION } from "@/domain/plural";
 import { formatIls } from "@/domain/pricing";
 import { shopifyImage } from "@/lib/images";
 import { Ltr } from "./ltr";
+import { DiscountNote } from "./discount-note";
+import { SupplierPhoto } from "./supplier-photo";
 
 /** How many parts the dropdown shows before "כל התוצאות". */
 const SHOWN = 3;
@@ -141,9 +143,7 @@ export function StoreSearch({ action, vendor, vendorName, q }: { action: string;
                 >
                   <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-tile p-1">
                     {r.image && (
-                      // Hot-linked from the supplier's CDN, like every catalog photo.
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img {...shopifyImage(r.image, 96)} alt="" referrerPolicy="no-referrer" className="size-full object-contain mix-blend-multiply" />
+                      <SupplierPhoto {...shopifyImage(r.image, 96)} className="size-full object-contain mix-blend-multiply" />
                     )}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -151,6 +151,7 @@ export function StoreSearch({ action, vendor, vendorName, q }: { action: string;
                     <span className="truncate text-caption text-muted">
                       {r.sku ? <Ltr className="font-mono">{r.sku}</Ltr> : r.variantCount > 1 ? countOf(r.variantCount, OPTION) : null}
                     </span>
+                    {r.priceIls !== null && r.supplierName === vendorName && <DiscountNote discount={r.discount} className="mt-0.5" />}
                   </span>
                   {/* The price only when the part is this vendor's alone (a shared part's price may be another vendor's). */}
                   {r.priceIls !== null && r.supplierName === vendorName && (

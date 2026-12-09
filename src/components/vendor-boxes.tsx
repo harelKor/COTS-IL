@@ -4,6 +4,7 @@ import { aliveStyle } from "@/domain/alive";
 import { spansBoth, vendorBlurb, vendorGlass, vendorHref } from "@/domain/vendors";
 import type { VendorSummary } from "@/lib/catalog";
 import { shopifyImage } from "@/lib/images";
+import { SupplierPhoto } from "./supplier-photo";
 import { VendorMark } from "./vendor-mark";
 import { countOf, PRODUCT } from "@/domain/plural";
 
@@ -34,13 +35,9 @@ function PhotoRow({ images, seed }: { images: string[]; seed: string }) {
           style={aliveStyle(`${seed}:${i}`) as React.CSSProperties}
           className={`alive-tile scene-thumb aspect-square items-center justify-center overflow-hidden rounded-xl p-2 ${PHOTO_SHOW[i] || "flex"}`}
         >
-          {/* Hot-linked from the supplier's CDN, like every catalog photo. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <SupplierPhoto
             {...shopifyImage(src, 200)}
-            alt=""
             loading="lazy"
-            referrerPolicy="no-referrer"
             className="size-full object-contain mix-blend-multiply transition-transform duration-300 ease-out group-hover:scale-105"
           />
         </span>

@@ -11,6 +11,7 @@ import { canEditCart, mergeLocal, replaceLines, useCart } from "@/components/car
 import { Ltr } from "@/components/ltr";
 import { showToast } from "@/components/toast";
 import { formatIls } from "@/domain/pricing";
+import { SupplierPhoto } from "@/components/supplier-photo";
 
 type SharedLine = AddableLine & { qty: number };
 
@@ -58,8 +59,7 @@ export function SharedCart({ lines, children }: { lines: SharedLine[]; children?
           return (
             <li key={l.variantId} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
               <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-tile">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {l.image && <img {...shopifyImage(l.image, 56)} loading="lazy" alt={l.title} referrerPolicy="no-referrer" className="size-full object-contain mix-blend-multiply" />}
+                {l.image && <SupplierPhoto {...shopifyImage(l.image, 56)} loading="lazy" alt={l.title} className="size-full object-contain mix-blend-multiply" />}
               </span>
               <Link href={l.href} className="min-w-0 flex-1 hover:text-brand">
                 <Ltr className="line-clamp-2 text-start text-callout font-medium">{l.title}</Ltr>

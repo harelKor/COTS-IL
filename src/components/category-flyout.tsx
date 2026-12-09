@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { shopifyImage } from "@/lib/images";
 import { fitToRoom, placeUnder } from "./anchored-popover";
 import { countOf, PRODUCT } from "@/domain/plural";
+import { SupplierPhoto } from "./supplier-photo";
 
 export type FlyoutItem = { slug: string; name: string; count: number; image?: string | null; href: string; current?: boolean };
 
@@ -312,8 +313,7 @@ export function FlyoutList({
                 {c.image && (
                   // Hot-linked from the supplier's CDN, like every catalog photo. Fetched with the page at low
                   // priority (not lazily), so a hover makes no request and the flyout opens with its photos.
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img {...shopifyImage(c.image, 96)} alt="" fetchPriority="low" decoding="async" referrerPolicy="no-referrer" className="size-full object-contain mix-blend-multiply" />
+                  <SupplierPhoto {...shopifyImage(c.image, 96)} fetchPriority="low" decoding="async" className="size-full object-contain mix-blend-multiply" />
                 )}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">

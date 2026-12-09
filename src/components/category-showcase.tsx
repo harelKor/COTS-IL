@@ -1,5 +1,6 @@
 import { CategoryIcon } from "@/components/category-icon";
 import { shopifyImage } from "@/lib/images";
+import { SupplierPhoto } from "./supplier-photo";
 
 /** Where each of up to three photos sits in the fan: the first in front, the others tilted behind it. */
 const FAN = [
@@ -36,14 +37,12 @@ export function PhotoFan({ slug, images, large = false, xl = false }: { slug?: s
             i === 0 ? "group-hover:-translate-y-1 group-hover:scale-[1.04]" : ""
           }`}
         >
-          {/* Hot-linked from the supplier's CDN, like every catalog photo. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          {/* A dead link shows the category's icon on the tile, like a category with no photos. */}
+          <SupplierPhoto
             {...shopifyImage(src, xl ? 240 : large ? 160 : 100)}
-            alt=""
             loading="lazy"
-            referrerPolicy="no-referrer"
             className="size-full object-contain mix-blend-multiply"
+            fallback={i === 0 ? <CategoryIcon slug={slug ?? "other"} /> : null}
           />
         </span>
       ))}

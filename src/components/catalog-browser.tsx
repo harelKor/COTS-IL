@@ -37,6 +37,7 @@ import { rememberCatalogList } from "./back-to-list";
 import { ZeroResults } from "./zero-results";
 import { CatalogHeading } from "./catalog-heading";
 import { VendorFilter, type VendorOption } from "./vendor-filter";
+import { SupplierPhoto } from "./supplier-photo";
 
 type Supplier = VendorOption;
 
@@ -363,8 +364,7 @@ export function CatalogBrowser({ filters, total, cards: first, facets, counts, s
                     <span className="tile-fade flex h-24 items-center justify-center overflow-hidden rounded-xl p-2">
                       {c.images[0] && (
                         // The photos the flyouts and the home page use (categories.home_image, then the regroup's picks).
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img {...shopifyImage(c.images[0], 160)} alt="" decoding="async" referrerPolicy="no-referrer" className="size-full object-contain mix-blend-multiply" />
+                        <SupplierPhoto {...shopifyImage(c.images[0], 160)} decoding="async" className="size-full object-contain mix-blend-multiply" />
                       )}
                     </span>
                     <span className="flex flex-col px-1 pb-0.5">

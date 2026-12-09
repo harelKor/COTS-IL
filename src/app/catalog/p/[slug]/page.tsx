@@ -22,7 +22,7 @@ import { JumpBar } from "@/components/jump-bar";
 import { ProductDescription } from "@/components/product-description";
 import { SectionHeading } from "@/components/section-heading";
 import { formatIls, partDiscount, priceIls, type PriceContext } from "@/domain/pricing";
-import { getCategoryPicks, getCompanions, getFacets, getFamily, getVendorPopular, getVendors, type FamilyVariant } from "@/lib/catalog";
+import { getCategoryPicks, getCompanions, getFacets, getFamily, getVendorPopular, getVendors, type FamilyVariant, type SuggestionScope } from "@/lib/catalog";
 import { priceContext } from "@/lib/settings";
 import { getStaleSupplierCodes } from "@/lib/health";
 import { catalogHref } from "@/lib/catalog-filters";
@@ -162,11 +162,15 @@ async function Companions({ slug, searchParams }: { slug: string; searchParams: 
     ? rulesFor(selected)
     : (byOffer(result.variants, await priceContext()).map(rulesFor).find((r) => r.length > 0) ?? rulesFor(undefined));
   // Every product gets the row: the parts that fit it, filled when they're few from its category
-  // and its vendor's most wanted (suggestionRow keeps the title honest).
-  const vendor = (selected ?? result.variants[0])?.supplierCode;
+  // and its vendor's most wanted (suggestionRow keeps the title honest). From a vendor's store
+  // (`?vendor=`), all of it is that vendor's; otherwise it keeps to the product's program.
+  const linkVendor = Array.isArray(query.vendor) ? query.vendor[0] : query.vendor;
+  const storeVendor = linkVendor && result.variants.some((v) => v.supplierCode === linkVendor) ? linkVendor : undefined;
+  const scope: SuggestionScope = storeVendor ? { supplier: storeVendor } : { programs: family.programs };
+  const vendor = storeVendor ?? (selected ?? result.variants[0])?.supplierCode;
   const [fitting, sameCategory, vendorPopular] = await Promise.all([
-    rules.length > 0 ? getCompanions(family.id, rules) : [],
-    result.categorySlug ? getCategoryPicks(family.id, result.categorySlug) : [],
+    rules.length > 0 ? getCompanions(family.id, rules, scope) : [],
+    result.categorySlug ? getCategoryPicks(family.id, result.categorySlug, scope) : [],
     vendor ? getVendorPopular(vendor, 8) : [],
   ]);
   const row = suggestionRow(family.id, fitting, sameCategory, vendorPopular);

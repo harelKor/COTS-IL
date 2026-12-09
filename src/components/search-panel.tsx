@@ -22,8 +22,10 @@ import { useSiteFacts } from "./site-facts";
 import { addToCartNow } from "./cart-actions";
 import { canEditCart, useCartMode } from "./cart-store";
 import { CategoryIcon } from "./category-icon";
+import { DiscountNote } from "./discount-note";
 import { FamilyCard } from "./family-card";
 import { Ltr } from "./ltr";
+import { SupplierPhoto } from "./supplier-photo";
 import { showToast } from "./toast";
 import { ZeroResults } from "./zero-results";
 import { track } from "@vercel/analytics";
@@ -113,8 +115,7 @@ function asCard(r: SearchResult): CardFamily {
     supplierCodes: r.supplierCodes,
     minPriceIls: r.priceIls,
     maxPriceIls: r.maxPriceIls,
-    // The quick search doesn't read the supplier's discount; the price is already the discounted one.
-    discount: null,
+    discount: r.discount,
     available: r.available,
     shipsLater: r.shipsLater,
     checkedAt: r.checkedAt,
@@ -459,12 +460,10 @@ export function SearchPanel() {
                       >
                         <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-tile">
                           {r.image && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
+                            <SupplierPhoto
                               {...shopifyImage(r.image, 56)}
                               loading="lazy"
                               alt={r.title}
-                              referrerPolicy="no-referrer"
                               className="size-full object-contain mix-blend-multiply"
                             />
                           )}
@@ -484,6 +483,8 @@ export function SearchPanel() {
                             {r.variantCount > 1 &&
                               `, ${r.variantCount} אפשרויות`}
                           </span>
+                          {/* Under the name, not beside the price, so a phone's row keeps room for the name. */}
+                          <DiscountNote discount={r.discount} className="mt-0.5" />
                         </span>
                         <span className="shrink-0 text-callout font-semibold">
                           {r.priceIls === null ? (

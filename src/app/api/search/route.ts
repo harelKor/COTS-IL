@@ -1,9 +1,9 @@
 import { type NextRequest } from "next/server";
 import { familyHref } from "@/components/catalog";
 import { priceContext } from "@/lib/settings";
-import { priceIls } from "@/domain/pricing";
+import { partDiscount, priceIls, type PriceDiscount } from "@/domain/pricing";
 import { allStale, isStale } from "@/domain/stale-price";
-import { quickSearch, searchSuggestions } from "@/lib/catalog";
+import { cardDiscount, quickSearch, searchSuggestions } from "@/lib/catalog";
 import { getStaleSupplierCodes } from "@/lib/health";
 import { cachedJson } from "@/lib/cache-headers";
 import { normalizeSearch, parseQuickQuery, tokenIsPartName } from "@/lib/quick-query";
@@ -22,6 +22,8 @@ export type SearchResult = {
   priceIls: number | null;
   maxPriceIls: number | null;
   fromPrice: boolean;
+  /** The supplier's discount (goBILDA's הנחת FTC): its tag and the price before it, as on the cards. */
+  discount: PriceDiscount | null;
   available: boolean | null;
   /** Orderable, but every offer ships later (בהזמנה מראש). */
   shipsLater: boolean;
@@ -84,6 +86,7 @@ export async function GET(request: NextRequest) {
     const exact = r.matchedVariant && !hidden ? priceIls(r.matchedVariant.priceUsd, rate, r.matchedVariant.markup, r.matchedVariant.fixedIls) : null;
     const low = hidden ? null : (exact ?? priceIls(r.minListUsd, rate, 1));
     const high = hidden ? null : (exact ?? priceIls(r.maxListUsd, rate, 1));
+    const discount = r.matchedVariant ? partDiscount(r.matchedVariant, rate, exact) : cardDiscount(r.discountInfo ?? undefined, low, rate);
     return {
       id: r.id,
       href: familyHref(r.slug, r.matchedVariant?.sku ?? null, vendor || null),
@@ -94,6 +97,7 @@ export async function GET(request: NextRequest) {
       priceIls: low,
       maxPriceIls: high,
       fromPrice: high !== null && high !== low,
+      discount,
       available: r.available,
       shipsLater: r.shipsLater,
       variantCount: r.variantCount,

@@ -26,6 +26,7 @@ import { showToast } from "./toast";
 import { DiscountNote } from "./discount-note";
 import { formatAddress, missingAddressParts, parseAddress, type AddressParts } from "@/domain/display";
 import { track } from "@vercel/analytics";
+import { SupplierPhoto } from "./supplier-photo";
 
 const primary =
   "flex h-11 w-full items-center justify-center gap-2 rounded-full btn-brand px-6 font-semibold disabled:opacity-60";
@@ -107,10 +108,7 @@ function SwipeLine({ line, now, onNavigate, onRemove }: { line: CartSheetLine; n
       </div>
       <div className="relative flex gap-3 bg-surface py-2 transition-transform duration-150" style={{ transform: `translateX(${dx}px)` }}>
         <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-tile">
-          {line.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img {...shopifyImage(line.image, 56)} loading="lazy" alt={line.title} referrerPolicy="no-referrer" className="size-full object-contain mix-blend-multiply" />
-          )}
+          {line.image && <SupplierPhoto {...shopifyImage(line.image, 56)} loading="lazy" alt={line.title} className="size-full object-contain mix-blend-multiply" />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start gap-1">

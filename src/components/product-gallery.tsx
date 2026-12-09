@@ -5,6 +5,7 @@ import { useRef, ViewTransition } from "react";
 import { thumbColumns } from "@/domain/gallery";
 import { imageLoading, largestImage, shopifyImage } from "@/lib/images";
 import { Ltr } from "./ltr";
+import { SupplierPhoto } from "./supplier-photo";
 
 type Props = {
   title: string;
@@ -76,11 +77,7 @@ export function ProductGallery({ title, photos, shown, onShow, transitionName, m
           onPointerCancel={() => (swipe.current = null)}
           className="relative aspect-square w-full cursor-zoom-in touch-pan-y overflow-hidden rounded-card tile-fade p-8 select-none"
         >
-          {shown && (
-            // Hot-linked from the supplier's CDN, as agreed in the plan, so next/image is not used.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img {...shopifyImage(shown, 560)} alt={title} {...imageLoading(true)} referrerPolicy="no-referrer" className="size-full object-contain mix-blend-multiply" />
-          )}
+          {shown && <SupplierPhoto {...shopifyImage(shown, 560)} alt={title} {...imageLoading(true)} className="size-full object-contain mix-blend-multiply" />}
           {shown && (
             <button
               type="button"
@@ -113,8 +110,12 @@ export function ProductGallery({ title, photos, shown, onShow, transitionName, m
             className="flex min-h-0 flex-1 touch-pan-y items-center justify-center p-4 select-none md:p-10"
           >
             {shown && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={shown} src={largestImage(shown)} alt={many ? `${title}, תמונה ${index + 1} מתוך ${photos.length}` : title} referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain mix-blend-multiply" />
+              <SupplierPhoto
+                key={shown}
+                src={largestImage(shown)}
+                alt={many ? `${title}, תמונה ${index + 1} מתוך ${photos.length}` : title}
+                className="max-h-full max-w-full object-contain mix-blend-multiply"
+              />
             )}
           </div>
           <button
@@ -172,8 +173,7 @@ export function ProductGallery({ title, photos, shown, onShow, transitionName, m
                 aria-current={src === shown ? "true" : undefined}
                 className={`aspect-square w-full overflow-hidden rounded-xl bg-tile p-1 ${src === shown ? "ring-2 ring-brand" : "ring-1 ring-line"}`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...shopifyImage(src, 80)} alt="" loading="eager" referrerPolicy="no-referrer" className="size-full object-contain mix-blend-multiply" />
+                <SupplierPhoto {...shopifyImage(src, 80)} loading="eager" className="size-full object-contain mix-blend-multiply" />
               </button>
             </li>
           ))}

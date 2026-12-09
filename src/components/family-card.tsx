@@ -12,6 +12,7 @@ import { countOf, OPTION } from "@/domain/plural";
 import { formatIls } from "@/domain/pricing";
 import { availabilityStatus, isFresh, useNow } from "./availability";
 import { DiscountNote } from "./discount-note";
+import { SupplierPhoto } from "./supplier-photo";
 import { Ils } from "./ils";
 import type { FamilyVariants } from "@/app/api/family/[id]/variants/route";
 import type { CardFamily, CardVariant } from "@/lib/catalog";
@@ -337,11 +338,8 @@ export function FamilyCard({ family, preset = {}, layout = "grid", eager = false
     </Link>
   );
 
-  const photo_ = photo && (
-    // Hot-linked from the supplier's CDN, as agreed in the plan, so next/image is not used.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={photo.src} srcSet={photo.srcSet} alt="" {...imageLoading(eager)} referrerPolicy="no-referrer" className="size-full object-contain" />
-  );
+  // A dead photo link leaves the pearl tile empty (SupplierPhoto).
+  const photo_ = photo && <SupplierPhoto src={photo.src} srcSet={photo.srcSet} {...imageLoading(eager)} className="size-full object-contain" />;
 
   // "3 מתוך 8 אפשרויות זמינות" when only some sizes are in stock, until one is chosen.
   const sets = family.optionSets ?? 0;
