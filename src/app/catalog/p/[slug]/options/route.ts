@@ -1,4 +1,4 @@
-import { PUBLIC_CACHE } from "@/lib/cache-headers";
+import { CATALOG_CDN_TAG, PUBLIC_CACHE } from "@/lib/cache-headers";
 import { getFamily } from "@/lib/catalog";
 import { priceContext } from "@/lib/settings";
 import { getStaleSupplierCodes } from "@/lib/health";
@@ -16,5 +16,5 @@ export async function GET(_request: Request, { params }: RouteContext<"/catalog/
   if (!result) return new Response("", { status: 404 });
   const [rate, stale] = await Promise.all([priceContext(), getStaleSupplierCodes()]);
   const html = optionsTableHtml(result.variants, result.family, rate, stale);
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": PUBLIC_CACHE } });
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": PUBLIC_CACHE, ...CATALOG_CDN_TAG } });
 }

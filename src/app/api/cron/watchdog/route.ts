@@ -1,10 +1,10 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { revalidateTag } from "next/cache";
 import { type NextRequest } from "next/server";
 import { db, schema } from "@/db";
 import { healthAlertEmail, shouldAlert } from "@/domain/health";
 import { hasBearer } from "@/lib/bearer";
 import { deliver, resendTransport } from "@/lib/email-transport";
+import { expireCatalog } from "@/lib/expire-catalog";
 import { getHealthFresh, recordJob } from "@/lib/health";
 import { siteUrl } from "@/lib/site-url";
 
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     const previousStale = ((lastRun?.detail as WatchdogDetail | null)?.stale ?? []).slice().sort().join(",");
-    if (previousStale !== staleSuppliers.slice().sort().join(",")) revalidateTag("catalog", "max");
+    if (previousStale !== staleSuppliers.slice().sort().join(",")) await expireCatalog();
 
     const previous = lastAlert ? { keys: (lastAlert.detail as WatchdogDetail).red ?? [], at: lastAlert.at } : null;
     let emailed = 0;
