@@ -1,18 +1,13 @@
-import ExcelJS from "exceljs";
 import { teamDisplay } from "@/domain/display";
 import type { NextRequest } from "next/server";
 import { lineLabel, lineStatus } from "@/domain/order-status";
 import { profitSummary, purchaseCost, salesRevenue } from "@/domain/reports";
+import { XLSX_TYPE, xlsxWorkbook, type XlsxSheet } from "@/domain/xlsx";
 import { requireAdmin } from "@/lib/auth";
 import { getOrderLines } from "@/lib/order-status";
 import { getImportCosts, getPurchases, getSales, parsePeriod } from "@/lib/reports";
 
-type Cell = string | number | Date | null;
-type Sheet = {
-  name: string;
-  columns: { header: string; width: number }[];
-  rows: Cell[][];
-};
+type Sheet = Omit<XlsxSheet, "rightToLeft">;
 
 const COST_LABELS = {
   customs: "מכס",
@@ -177,18 +172,10 @@ export async function GET(request: NextRequest) {
   const sheet = await buildSheet(type, params);
   if (!sheet) return new Response("Unknown report", { status: 400 });
 
-  const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet(sheet.name, {
-    views: [{ rightToLeft: true }],
-  });
-  worksheet.columns = sheet.columns;
-  worksheet.getRow(1).font = { bold: true };
-  sheet.rows.forEach((row) => worksheet.addRow(row));
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Response(new Uint8Array(buffer as ArrayBuffer), {
+  const workbook = xlsxWorkbook({ ...sheet, rightToLeft: true });
+  return new Response(workbook as Uint8Array<ArrayBuffer>, {
     headers: {
-      "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-type": XLSX_TYPE,
       "content-disposition": `attachment; filename="report-${type}.xlsx"`,
     },
   });

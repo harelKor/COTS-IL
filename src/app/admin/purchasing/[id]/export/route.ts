@@ -1,6 +1,6 @@
-import ExcelJS from "exceljs";
 import { notFound } from "next/navigation";
 import { describeOptions } from "@/domain/purchasing";
+import { XLSX_TYPE, xlsxWorkbook } from "@/domain/xlsx";
 import { requireAdmin } from "@/lib/auth";
 import { getPo } from "@/lib/purchasing";
 
@@ -12,37 +12,27 @@ export async function GET(_request: Request, { params }: RouteContext<"/admin/pu
   if (!result) notFound();
   const { po, supplier, lines } = result;
 
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet(`PO ${po.number}`);
-  sheet.columns = [
-    { header: "SKU", key: "sku", width: 26 },
-    { header: "Description", key: "title", width: 60 },
-    { header: "Options", key: "options", width: 30 },
-    { header: "Qty", key: "qty", width: 8 },
-    { header: "Unit USD", key: "unit", width: 12, style: { numFmt: "0.00" } },
-    { header: "Total USD", key: "total", width: 12, style: { numFmt: "0.00" } },
-    { header: "URL", key: "url", width: 50 },
-  ];
-  sheet.getRow(1).font = { bold: true };
+  const workbook = xlsxWorkbook({
+    name: `PO ${po.number}`,
+    columns: [
+      { header: "SKU", width: 26 },
+      { header: "Description", width: 60 },
+      { header: "Options", width: 30 },
+      { header: "Qty", width: 8 },
+      { header: "Unit USD", width: 12, decimals: true },
+      { header: "Total USD", width: 12, decimals: true },
+      { header: "URL", width: 50 },
+    ],
+    rows: lines.map((line) => {
+      const unit = Number(line.unitCostUsd ?? 0);
+      return [line.supplierSku ?? "no supplier SKU", line.title, describeOptions(line.options), line.qty, unit, line.qty * unit, line.productUrl];
+    }),
+  });
 
-  for (const line of lines) {
-    const unit = Number(line.unitCostUsd ?? 0);
-    sheet.addRow({
-      sku: line.supplierSku ?? "no supplier SKU",
-      title: line.title,
-      options: describeOptions(line.options),
-      qty: line.qty,
-      unit,
-      total: line.qty * unit,
-      url: line.productUrl,
-    });
-  }
-
-  const buffer = await workbook.xlsx.writeBuffer();
   const filename = `PO-${po.number}-${supplier.code}.xlsx`;
-  return new Response(new Uint8Array(buffer as ArrayBuffer), {
+  return new Response(workbook as Uint8Array<ArrayBuffer>, {
     headers: {
-      "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-type": XLSX_TYPE,
       "content-disposition": `attachment; filename="${filename}"`,
     },
   });
