@@ -907,7 +907,9 @@ export async function getSitemapFamilies(): Promise<{ slug: string; lastModified
   const rows = await db
     .select({
       slug: families.slug,
-      changed: sql<string | null>`(SELECT max(${products.sourceUpdatedAt}) FROM ${variants} JOIN ${products} ON ${products.id} = ${variants.productId} WHERE ${memberVariant})`,
+      // Spelled out with table names: with no join in this query, drizzle leaves its columns unqualified.
+      changed: sql<string | null>`(SELECT max(p.source_updated_at) FROM variants v JOIN products p ON p.id = v.product_id
+        WHERE v.family_id = product_families.id AND p.status = 'published' AND p.missing_since IS NULL AND v.missing_since IS NULL)`,
       seen: families.lastSeenAt,
     })
     .from(families)
