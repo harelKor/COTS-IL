@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
 
 # Backs up the app's data and user accounts, encrypted, as a 30-day artifact on
-# this private repo. A failed run emails the repo owner through GitHub, and every run records
-# its outcome in job_runs for the health list on /admin (M1).
+# this repo (public since Nov 2026, so the dump is always encrypted with BACKUP_PASSPHRASE).
+# A failed run emails the repo owner through GitHub, and every run records its outcome in job_runs for the health list on /admin (M1).
 # docs/admin-guide.md explains how to restore.
 jobs:
   backup:
@@ -20,6 +20,9 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           test -n "$BACKUP_PASSPHRASE" || { echo "BACKUP_PASSPHRASE secret is missing"; exit 1; }
+          # The secret was saved with a trailing newline: psql and pg_dump then look for a database
+          # named "postgres" plus a newline (Node's URL parser strips it, so the sync never noticed).
+          DATABASE_URL="$(printf '%s' "$DATABASE_URL" | tr -d '[:space:]')"
           # pg_dump needs a session connection: the pooler's port 5432, not the app's 6543.
           SESSION_URL="${DATABASE_URL/:6543\//:5432\/}"
           docker run --rm -e SESSION_URL="$SESSION_URL" postgres:17 \
@@ -41,6 +44,7 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           RUN_ID: ${{ github.run_id }}
         run: |
+          DATABASE_URL="$(printf '%s' "$DATABASE_URL" | tr -d '[:space:]')"
           ok=false; [ "$JOB_STATUS" = "success" ] && ok=true
           [[ "$RUN_ID" =~ ^[0-9]+$ ]] || RUN_ID=0
           sql="INSERT INTO job_runs (job, ok, detail) VALUES ('backup', $ok, jsonb_build_object('source', 'github', 'run', '$RUN_ID'))"
