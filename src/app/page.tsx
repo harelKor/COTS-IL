@@ -258,8 +258,8 @@ async function OrganizationJsonLd() {
   const json = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: business.legalName ?? "BLUEHUB",
-    alternateName: "BLUEHUB",
+    name: business.legalName ?? "ROBOSOURCE",
+    alternateName: "ROBOSOURCE",
     url: SITE_URL,
     logo: `${SITE_URL}/icon-512.png`,
     ...(business.email ? { email: business.email } : {}),

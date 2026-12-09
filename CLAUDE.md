@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# BLUEHUB
+# ROBOSOURCE
 
-A Hebrew (RTL) purchasing portal for FRC/FTC teams. It is called **BLUEHUB** (renamed from COTS-IL on Nov 16, 2026; the domain, the Vercel team and project, the Supabase project, the GitHub repo, the npm package, env vars, cookies and browser storage keys keep the old name on purpose). Teams build carts from AndyMark, WCP, CTRE and The Thrifty Bot; the Israeli supplier (the admin) quotes, orders from each supplier by hand, receives and delivers. Live at https://cots-il.vercel.app (see "Production and access").
+A Hebrew (RTL) purchasing portal for FRC/FTC teams. It is called **ROBOSOURCE** (renamed from BLUEHUB on Dec 9, 2026, and from COTS-IL on Nov 16, 2026; the domain, the Vercel team and project, the Supabase project, the GitHub repo, the npm package, env vars, the DB `application_name`, the catalog sync User-Agent, cookies, browser storage keys and analytics event names keep the old name on purpose, and so does the "BH-" prefix of the Morning document references (`docRef` in `src/domain/morning.ts`), which a retry looks up). Teams build carts from AndyMark, WCP, CTRE and The Thrifty Bot; the Israeli supplier (the admin) quotes, orders from each supplier by hand, receives and delivers. Live at https://cots-il.vercel.app (see "Production and access").
 
 Read first:
 - `docs/REDESIGN.md`: the redesign plan. Work goes one phase per session (its "Roadmap" section).
@@ -54,6 +54,7 @@ Next: S12 (lists, season kits, budgets, in `docs/IMPROVEMENT-PLAN.md`) is not st
 
 Waiting on the user (steps in `docs/admin-guide.md`, "Setup still needed"):
 - Supabase production SMTP and Hebrew sign-in templates; `RESEND_API_KEY` and `EMAIL_FROM` in Vercel (emails stay off until then).
+- After the ROBOSOURCE rename (Dec 9, 2026): the sign-in email's subject and body in the Supabase dashboard (copy `supabase/templates/sign-in.html` and the subject in `docs/admin-guide.md`), the sender name in `EMAIL_FROM`, the business name in Morning, and any admin-saved text that still says BLUEHUB (`/admin/settings/business`, `/admin/settings/content`: banner, motto, search examples, info pages; `/admin/settings/emails`).
 - The business facts, now in `/admin/settings/business` (all empty, their sentences hidden).
 - Vercel dashboard: Firewall rules, Skew Protection, Deployment Protection, BotID, Spend Management (the Pro trial ends about Nov 21, 2026 and needs a card). Optional Sentry DSN (`docs/S9-OPS.md`).
 - A decision on Vercel Image Optimization; recommended skip, about 6,900 source images.
@@ -127,7 +128,7 @@ Open:
 |---|---|
 | Font | `-apple-system, "SF Pro Text", "SF Hebrew", "Segoe UI", Heebo, sans-serif`; mono `ui-monospace, "SF Mono", "JetBrains Mono"` |
 | Type scale | 48/40 hero, 28 page title (`text-title`), 20 section, 17 body, 15 callout (`text-callout`), 13 caption (the minimum); headlines 600, tracking −0.02em |
-| Brand | **BLUEHUB** everywhere, never "COTS-IL" (the old name, until Nov 16, 2026) or "פורטל רכש FIRST"; header mark = `.btn-brand` badge + gradient "BLUEHUB" in `<Ltr>` + "FRC / FTC" pill |
+| Brand | **ROBOSOURCE** everywhere, never "BLUEHUB" (the name from Nov 16 to Dec 9, 2026), "COTS-IL" (the first name, until Nov 16, 2026) or "פורטל רכש FIRST"; header mark = `.btn-brand` badge + gradient "ROBOSOURCE" in `<Ltr>` + "FRC / FTC" pill |
 | Palette, light (Nov 15, 2026) | "Pearl & ultramarine": background #F6F7FF, surface and cards white with a #DCE2FA hairline and a soft blue-grey shadow, subtle #EEF1FF (hover #E0E6FF), text #0B1528, secondary #52658A, brand text and fills #0014BE (strong #000C8A, soft #E0E5FF), status green #177A33, amber #995A00, red #D70015 (also the fills), violet #6D28D9, teal #0F766E, indigo #4338CA; vendor colours as borders, washes and an AA `ink` for text; the hot row's fire as a warm wash with a darker flame (#C2410C). Product photos on the same pearl wells, framed by a hairline |
 | Palette, dark (Nov 14, 2026, user decision) | Orbit 1690 ultramarine over a deep midnight, tokens on `:root` in `globals.css`: background #020416, surface #0B1336, subtle/hover ultramarine at 8%/15%, text #F1F4FF, secondary #A3AED6, hairline ultramarine 18%, brand text tint #8094FF (strong #B4C0FF), fills `--brand-fill` #0018E0 / strong #0014BE (`.bg-brand` and the status fills `.bg-success`/`.bg-danger`/`.bg-warning` use the deep fill tones so white text reads), status text green #4ADE80, amber #FBBF24, red #F87171, violet/teal/indigo light tints. Product photos only ever sit on pearl wells (`tile-fade`, `bg-tile`, `.card-photo`, with `mix-blend-multiply` on the image), never on dark glass and never inside a whole white card. A vendor's own palette (`vendorTheme`) colours its store and a product sold by that vendor alone; the home page and the stores add their scenes on top. Print stays black on white |
 | Backdrop | `body` is the canvas with `--page-glow` at the top (pearl with an ultramarine wash; midnight with an ultramarine glow); two `theme-color` metas by `prefers-color-scheme` (#F6F7FF, #020416) kept in step with a choice by `theme-store.ts`; the manifest stays #020416 |

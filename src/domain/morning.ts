@@ -82,9 +82,9 @@ export function docRef(rowId: string): string {
   return `BH-${rowId.replace(/-/g, "").slice(0, 12).toUpperCase()}`;
 }
 
-/** "BLUEHUB, הזמנה 1042. סימוכין BH-…": every document traceable to its order and row. */
+/** "ROBOSOURCE, הזמנה 1042. סימוכין BH-…": every document traceable to its order and row. */
 export function remarksFor(orderNumber: number | null, ref: string, reference?: string | null): string {
-  return `BLUEHUB${orderNumber ? `, הזמנה ${orderNumber}` : ""}${reference ? `, אסמכתא ${reference}` : ""}. סימוכין ${ref}`;
+  return `ROBOSOURCE${orderNumber ? `, הזמנה ${orderNumber}` : ""}${reference ? `, אסמכתא ${reference}` : ""}. סימוכין ${ref}`;
 }
 
 /** The document a retry looks for: the one whose remarks carry the row's reference. */
@@ -341,7 +341,7 @@ export function newClientBody(team: TeamBilling) {
     ...(p.taxId ? { taxId: p.taxId } : {}),
     ...(p.email ? { emails: [p.email] } : {}),
     ...(p.address ? { address: clip(p.address, 200) } : {}),
-    remarks: `BLUEHUB ${team.program} ${team.number}`,
+    remarks: `ROBOSOURCE ${team.program} ${team.number}`,
   };
 }
 

@@ -9,8 +9,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const { content } = await getSettings();
   return {
     id: "/",
-    name: "BLUEHUB",
-    short_name: "BLUEHUB",
+    name: "ROBOSOURCE",
+    short_name: "ROBOSOURCE",
     description: content.tagline,
     lang: "he",
     dir: "rtl",

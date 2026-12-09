@@ -49,8 +49,8 @@ describe("references", () => {
   it("makes a short reference from the row id and finds it in remarks", () => {
     expect(docRef(ID)).toBe("BH-1A2B3C4D5E6F");
     const remarks = remarksFor(1042, docRef(ID));
-    expect(remarks).toBe("BLUEHUB, הזמנה 1042. סימוכין BH-1A2B3C4D5E6F");
-    expect(remarksFor(null, "BH-X")).toBe("BLUEHUB. סימוכין BH-X");
+    expect(remarks).toBe("ROBOSOURCE, הזמנה 1042. סימוכין BH-1A2B3C4D5E6F");
+    expect(remarksFor(null, "BH-X")).toBe("ROBOSOURCE. סימוכין BH-X");
     expect(findByRef([{ remarks: remarksFor(7, "BH-X", "TX 1") }], "BH-X")).not.toBeNull();
     expect(findByRef([{ id: "1", remarks: "other" }, { id: "2", remarks }], docRef(ID))?.id).toBe("2");
     expect(findByRef([{ id: "1", remarks: null }], docRef(ID))).toBeNull();
@@ -77,7 +77,7 @@ describe("quote documents", () => {
   it("builds a הצעת מחיר and a חשבון עסקה with the order and reference", () => {
     const q = quotePayload({ kind: "quote", orderNumber: 1042, ref: "BH-1", lines, shippingIls: 59 });
     expect(q.amount).toBe(332.5);
-    expect(q.payload).toMatchObject({ type: 10, lang: "he", currency: "ILS", vatType: 0, description: "הזמנה 1042", remarks: "BLUEHUB, הזמנה 1042. סימוכין BH-1" });
+    expect(q.payload).toMatchObject({ type: 10, lang: "he", currency: "ILS", vatType: 0, description: "הזמנה 1042", remarks: "ROBOSOURCE, הזמנה 1042. סימוכין BH-1" });
     expect(q.payload.payment).toBeUndefined();
     expect(quotePayload({ kind: "deal", orderNumber: 1042, ref: "BH-1", lines, shippingIls: 0 }).payload.type).toBe(300);
   });
@@ -96,7 +96,7 @@ describe("receipts", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.amount).toBe(332.5);
-    expect(r.payload).toMatchObject({ type: 320, linkedDocumentIds: ["deal-1"], linkType: "link", income: deal.income, remarks: "BLUEHUB, הזמנה 1042, אסמכתא TX-9. סימוכין BH-2" });
+    expect(r.payload).toMatchObject({ type: 320, linkedDocumentIds: ["deal-1"], linkType: "link", income: deal.income, remarks: "ROBOSOURCE, הזמנה 1042, אסמכתא TX-9. סימוכין BH-2" });
     expect(r.payload.payment).toEqual([{ date: "2026-11-24", type: 4, price: 332.5, currency: "ILS", transactionId: "TX-9" }]);
   });
   it("is one line for a part payment, or for a payment on account", () => {
@@ -104,7 +104,7 @@ describe("receipts", () => {
     expect(r.ok && r.payload.income).toEqual([{ description: "תשלום עבור הזמנה 1042", quantity: 1, price: 100, currency: "ILS", vatType: 1 }]);
     expect(r.ok && r.payload.payment?.[0]).toEqual({ date: "2026-11-24", type: 1, price: 100, currency: "ILS" });
     const onAccount = receiptPayload({ ...base, orderNumber: null, deal: null, amount: 50, method: "card" });
-    expect(onAccount.ok && onAccount.payload).toMatchObject({ description: "תשלום על חשבון", remarks: "BLUEHUB, אסמכתא TX-9. סימוכין BH-2" });
+    expect(onAccount.ok && onAccount.payload).toMatchObject({ description: "תשלום על חשבון", remarks: "ROBOSOURCE, אסמכתא TX-9. סימוכין BH-2" });
     expect(onAccount.ok && onAccount.payload.linkedDocumentIds).toBeUndefined();
   });
   it("needs a cheque's bank details, and leaves 'other' to the admin", () => {
@@ -176,7 +176,7 @@ describe("clients", () => {
       email: "pay@example.com",
       taxId: "580000000",
     });
-    expect(newClientBody(team)).toEqual({ name: "סטימפאנק", emails: ["team@example.com"], address: "רעננה", remarks: "BLUEHUB FRC 1577" });
+    expect(newClientBody(team)).toEqual({ name: "סטימפאנק", emails: ["team@example.com"], address: "רעננה", remarks: "ROBOSOURCE FRC 1577" });
   });
   it("reads names without quotes and filler words", () => {
     expect(nameWords('קבוצת "סטימפאנק" רעננה FRC')).toEqual(["סטימפאנק", "רעננה"]);

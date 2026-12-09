@@ -35,7 +35,7 @@ const inter = Inter({
   preload: false,
 });
 
-const SITE_NAME = "BLUEHUB";
+const SITE_NAME = "ROBOSOURCE";
 
 /** The description is the admin's tagline (תוכן האתר). */
 export async function generateMetadata(): Promise<Metadata> {
